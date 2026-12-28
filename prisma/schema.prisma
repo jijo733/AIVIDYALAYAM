@@ -1,0 +1,222 @@
+// AI Vidyalayam database schema.
+// The datasource provider is switched automatically (sqlite <-> postgresql) by
+// scripts/prisma-provider.mjs based on DATABASE_URL. Statuses are plain strings so
+// the same schema works on both databases.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String?
+  passwordHash String
+  // SUPERUSER | ADMIN | TEACHER | STUDENT
+  role         String   @default("STUDENT")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  teachingCourses Course[]         @relation("CourseTeachers")
+  orders          Order[]
+  enrollments     Enrollment[]
+  progress        Progress[]
+  bookings        WebinarBooking[]
+  sessionsTaught  WebinarSession[]
+}
+
+model Course {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  title            String
+  subtitle         String   @default("")
+  summary          String   @default("")
+  description      String   @default("")
+  audience         String   @default("")
+  // Prices in paise (Rs 199 = 19900)
+  priceMaterial    Int      @default(19900)
+  priceWebinar     Int      @default(49900)
+  // draft | live | coming_soon
+  status           String   @default("draft")
+  sortOrder        Int      @default(0)
+  // One item per line
+  learnText        String   @default("")
+  // One module per line:  Title :: description
+  outlineText      String   @default("")
+  // One FAQ per line:  Question :: Answer
+  faqText          String   @default("")
+  heroImage        String   @default("")
+  seoTitle         String   @default("")
+  seoDescription   String   @default("")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  teachers    User[]           @relation("CourseTeachers")
+  materials   Material[]
+  orders      Order[]
+  enrollments Enrollment[]
+  sessions    WebinarSession[]
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  filename  String
+  mime      String
+  size      Int
+  data      Bytes
+  // true = site images (logo, banners) anyone can see; false = private (screenshots, course files)
+  isPublic  Boolean  @default(false)
+  ownerId   String?
+  createdAt DateTime @default(now())
+}
+
+model Material {
+  id        String   @id @default(cuid())
+  courseId  String
+  title     String
+  // pdf | video | link | file
+  type      String   @default("link")
+  url       String?
+  mediaId   String?
+  sortOrder Int      @default(0)
+  isPreview Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  course   Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress Progress[]
+}
+
+model Order {
+  id           String   @id @default(cuid())
+  ref          String   @unique
+  userId       String
+  courseId     String
+  // material | webinar
+  productType  String
+  sessionId    String?
+  amount       Int
+  currency     String   @default("INR")
+  // manual_upi | razorpay
+  provider     String   @default("manual_upi")
+  utr          String?  @unique
+  screenshotId String?
+  // pending | payment_submitted | verified | rejected
+  status       String   @default("pending")
+  verifiedById String?
+  verifiedAt   DateTime?
+  note         String   @default("")
+  utmSource    String?
+  utmMedium    String?
+  utmCampaign  String?
+  gclid        String?
+  fbclid       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user       User             @relation(fields: [userId], references: [id])
+  course     Course           @relation(fields: [courseId], references: [id])
+  session    WebinarSession?  @relation(fields: [sessionId], references: [id])
+  enrollment Enrollment?
+  booking    WebinarBooking?
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  userId    String
+  courseId  String
+  orderId   String?  @unique
+  // active | revoked
+  status    String   @default("active")
+  grantedAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  order  Order? @relation(fields: [orderId], references: [id])
+
+  @@unique([userId, courseId])
+}
+
+model Progress {
+  id          String   @id @default(cuid())
+  userId      String
+  materialId  String
+  completedAt DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  material Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, materialId])
+}
+
+model WebinarSession {
+  id          String   @id @default(cuid())
+  courseId    String
+  teacherId   String?
+  title       String
+  startsAt    DateTime
+  durationMin Int      @default(60)
+  meetingUrl  String   @default("")
+  capacity    Int      @default(0)
+  // Optional override in paise; empty = course webinar price
+  price       Int?
+  // scheduled | cancelled
+  status      String   @default("scheduled")
+  createdAt   DateTime @default(now())
+
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacher  User?            @relation(fields: [teacherId], references: [id])
+  bookings WebinarBooking[]
+  orders   Order[]
+}
+
+model WebinarBooking {
+  id        String   @id @default(cuid())
+  userId    String
+  sessionId String
+  orderId   String?  @unique
+  status    String   @default("confirmed")
+  createdAt DateTime @default(now())
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session WebinarSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  order   Order?         @relation(fields: [orderId], references: [id])
+
+  @@unique([userId, sessionId])
+}
+
+model Lead {
+  id             String   @id @default(cuid())
+  name           String
+  email          String
+  whatsapp       String   @default("")
+  source         String   @default("")
+  courseInterest String   @default("")
+  consent        Boolean  @default(false)
+  utmSource      String?
+  utmMedium      String?
+  utmCampaign    String?
+  createdAt      DateTime @default(now())
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  meta      String   @default("")
+  createdAt DateTime @default(now())
+}

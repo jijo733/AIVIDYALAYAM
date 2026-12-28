@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-surface font-sans text-ink antialiased;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  h1, h2, h3, h4 {
+    @apply font-bold tracking-tight text-ink;
+    line-height: 1.2;
+  }
+  h1 { @apply text-3xl sm:text-4xl lg:text-5xl; }
+  h2 { @apply text-2xl sm:text-3xl; }
+  h3 { @apply text-lg sm:text-xl; }
+  a { @apply transition-colors; }
+  :focus-visible { @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-surface; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8; }
+  .section { @apply py-12 sm:py-16 lg:py-20; }
+
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold
+      transition duration-200 hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-60 sm:text-base;
+  }
+  .btn-primary { @apply bg-primary text-white shadow-soft hover:brightness-110; }
+  .btn-accent { @apply bg-accent text-ink shadow-card hover:brightness-105; }
+  .btn-outline { @apply border border-primary/30 bg-white text-primary hover:bg-primary/5; }
+  .btn-ghost { @apply text-primary hover:bg-primary/10; }
+  .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+  .btn-sm { @apply min-h-[36px] px-3.5 py-1.5 text-sm; }
+
+  .card { @apply rounded-xl2 border border-primary/10 bg-white p-5 shadow-card sm:p-6; }
+  .card-hover { @apply transition duration-200 hover:-translate-y-1 hover:shadow-soft; }
+
+  .input {
+    @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-2.5 text-base text-ink placeholder:text-ink/40
+      focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30;
+  }
+  .label { @apply mb-1 block text-sm font-semibold text-ink/80; }
+  .hint { @apply mt-1 text-xs text-ink/60; }
+
+  .chip { @apply inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary; }
+  .chip-green { @apply bg-emerald-100 text-emerald-800; }
+  .chip-amber { @apply bg-amber-100 text-amber-800; }
+  .chip-red { @apply bg-red-100 text-red-700; }
+  .chip-grey { @apply bg-ink/10 text-ink/70; }
+
+  .table-wrap { @apply overflow-x-auto rounded-xl2 border border-primary/10 bg-white shadow-card; }
+  .table { @apply w-full min-w-[640px] text-left text-sm; }
+  .table th { @apply bg-primary/5 px-4 py-3 text-xs font-bold uppercase tracking-wide text-ink/70; }
+  .table td { @apply border-t border-primary/10 px-4 py-3 align-top; }
+
+  .prose-simple p { @apply mb-4 text-ink/80; }
+  .prose-simple h2 { @apply mb-3 mt-8 text-xl sm:text-2xl; }
+  .prose-simple ul { @apply mb-4 list-disc space-y-1 pl-6 text-ink/80; }
+}
+
+.fade-up { animation: fadeUp 0.6s ease both; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
